@@ -16,13 +16,32 @@ This project implements a TCP server that listens for connections from embedded 
 
 ## Protocol Structure
 
-Commands follow a binary structure:
-- **Type** (1 byte): READ or WRITE operation
+### Standard Commands
+```
+| Type (1) | Group (1) | ID (1) | Payload Len (1) | Payload (0-255) | CRC (2) |
+```
+
+### Extended Commands  
+```
+| Type (1) | Group (1) | ID (1) | 0x00 (1) | Payload Len (8) | Payload (variable) | CRC (2) |
+```
+
+### Field Details
+
+- **Type** (1 byte):
+  - `0x3F` ('?') = READ 
+  - `0x21` ('!') = WRITE
+  - `0x23` ('#') = WRITE_EXTENDED
 - **Group** (1 byte): Command group identifier
-- **ID** (1 byte): Specific command identifier
-- **Payload Length** (1 byte): Length of payload data
-- **Payload** (variable): Command data
-- **CRC** (2 bytes): Checksum for validation
+- **ID** (1 byte): Specific command identifier  
+- **Payload Length**: 
+  - Standard: 1 byte (0-255 bytes)
+  - Extended: 8 bytes (uint64, for large payloads)
+- **Payload**: Variable length data
+- **CRC** (2 bytes): CRC16 checksum (little-endian)
+
+### CRC Calculation
+CRC is calculated over: `[type, group, id, payload_len] + payload`
 
 ## Installation
 
